@@ -37,7 +37,7 @@ end
 
 modal.define('size', {
     desc = 'Resize the window',
-    entry = '<leader>s',
+    entry = { '<leader>s', '<M-s>' },
     hint = 'h/j/k/l narrower, taller, shorter, wider  ·  5l five steps  ·  = equalise  ·  m maximise',
     keys = {
         { { 'h', '<Left>' }, resize('vertical resize', '-'), desc = 'Narrower' },
@@ -89,7 +89,7 @@ end
 
 modal.define('move', {
     desc = 'Move the window',
-    entry = '<leader>m',
+    entry = { '<leader>m', '<M-m>' },
     hint = 'h/j/k/l swap with the neighbour, or go to the edge  ·  x exchange  ·  r rotate',
     keys = {
         { { 'h', '<Left>' }, move('h', 'H', true, false), desc = 'Move the window left' },

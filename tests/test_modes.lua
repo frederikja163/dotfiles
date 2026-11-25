@@ -373,6 +373,7 @@ for _, scope in ipairs(mod.MOVE_SCOPES) do
               k[d.key] == true, applies)
     end
 
+    check(scope.submap .. ": n, a new desktop here", k["n"] == true, scope.new_here ~= nil)
     check(scope.submap .. ": Tab", k["Tab"] == true, scope.desktop ~= nil)
     check(scope.submap .. ": SHIFT + Tab", k["SHIFT + Tab"] == true, scope.desktop ~= nil)
 
@@ -409,6 +410,11 @@ for _, scope in ipairs(mod.MOVE_SCOPES) do
             check(("%s: %s is a nudge, so the mode stays"):format(scope.submap, keys),
                   ends_in_submap(bind), nil)
         end
+    end
+
+    if scope.new_here then
+        check(scope.submap .. ": n, a new desktop here, ends the mode",
+              ends_in_submap(binds[scope.submap]["n"]), "reset")
     end
 
     -- ...and the destinations, which must all end it.

@@ -466,6 +466,7 @@ local MOVE_SCOPES = {
         desktop = function(step) deskbinds.move_window_to_neighbour_desktop(step) end,
         screen = function(n) deskbinds.move_window_to_screen(n) end,
         screen_new = function(n) deskbinds.move_window_to_new_desktop_on_screen(n) end,
+        new_here = function() deskbinds.move_window_to_new_desktop_here() end,
         desktop_index = function(n) deskbinds.move_window_to_desktop_index(n) end,
     },
     {
@@ -481,6 +482,7 @@ local MOVE_SCOPES = {
         desktop = function(step) deskbinds.move_column_to_neighbour_desktop(step) end,
         screen = function(n) deskbinds.move_column_to_screen(n) end,
         screen_new = function(n) deskbinds.move_column_to_new_desktop_on_screen(n) end,
+        new_here = function() deskbinds.move_column_to_new_desktop_here() end,
         desktop_index = function(n) deskbinds.move_column_to_desktop_index(n) end,
     },
     {
@@ -503,6 +505,7 @@ local MOVE_SCOPES = {
         desktop_index = nil,
         screen = function(n) deskbinds.move_desktop_to_screen(n) end,
         screen_new = nil,
+        new_here = nil,
     },
 }
 
@@ -552,6 +555,18 @@ for _, scope in ipairs(MOVE_SCOPES) do
             end
         end
 
+        -- `n` is the same key as in the desktop mode: a new desktop on
+        -- whichever screen is in front, with the window or column on it.
+        if scope.new_here then
+            bind_in_mode("n", oneshot(scope.new_here),
+                         { description = ("Move the %s to a new desktop here"):format(scope.noun) })
+
+            -- With CTRL as well, because the other new-desktop keys in this
+            -- mode are CTRL+<number> and CTRL is likely still down.
+            bind_in_mode("CTRL + n", oneshot(scope.new_here),
+                         { description = ("Move the %s to a new desktop here"):format(scope.noun) })
+        end
+
         -- No catchall: the motions above are sticky now, and it would cancel
         -- the mode on every one of them. See add_exits.
         add_exits(scope.submap, false)
@@ -572,7 +587,7 @@ for _, scope in ipairs(MOVE_SCOPES) do
     end)
 
     hl.bind(scope.entry, function() enter(scope.submap) end,
-            { description = ("Mode: move the %s (h/j/k/l, Tab, 1-0 screens, d desktops)")
+            { description = ("Mode: move the %s (h/j/k/l, Tab, 1-0 screens, d desktops, n new desktop)")
                             :format(scope.noun) })
 end
 
@@ -594,6 +609,16 @@ for _, scope in ipairs(MOVE_SCOPES) do
                 bind_in_mode(screen_key(n), oneshot(function() scope.desktop_index(n) end),
                              { description = ("Move the %s to desktop %d on this screen")
                                              :format(scope.noun, n) })
+            end
+
+            -- Not a number, but the same `n` as in the mode this one came
+            -- from. Without it the catchall below read it as "some other key"
+            -- and simply ended the mode.
+            if scope.new_here then
+                for _, key in ipairs({ "n", "CTRL + n" }) do
+                    bind_in_mode(key, oneshot(scope.new_here),
+                                 { description = ("Move the %s to a new desktop here"):format(scope.noun) })
+                end
             end
 
             add_exits(desktop_submap_of(scope), true)

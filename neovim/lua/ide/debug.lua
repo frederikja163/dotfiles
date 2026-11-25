@@ -1,5 +1,5 @@
 -- Debugging C#: build, launch under a debugger, stop at a breakpoint, step, look
--- at values. The verb is <leader>d, which enters a mode (ide.modal), and the same
+-- at values. The verb is <M-d>, which enters a mode (ide.modal), and the same
 -- things are :Debug, :DebugAttach and :Breakpoints.
 --
 -- Two pieces do the work. nvim-dap is the client: Neovim has no Debug Adapter
@@ -414,7 +414,7 @@ end
 
 modal.define('debug', {
     desc = 'Debug the program, step by step',
-    entry = '<leader>d',
+    entry = '<M-d>',
     hint = 'j over · l into · h out · c continue or start · b breakpoint · r to cursor · u/d stack · K or <C-s> value · s vars · f stack list · q stop',
     -- As long as review's, for the same reason: it is a mode for reading, and the
     -- program being looked at does not stop to be looked at.

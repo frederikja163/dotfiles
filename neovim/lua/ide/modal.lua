@@ -72,7 +72,8 @@ end
 
 --- Declare a mode. See the header for the shape; `spec` is
 ---   desc     one line, what the mode is for (shown in the cheatsheet)
----   entry    the normal-mode key that enters it, or nil
+---   entry    the normal-mode key that enters it, or a list of them (the first
+---            is the one the palette names), or nil
 ---   open     what the entry key and the palette run instead of enter(), for a
 ---            mode that has something to do first (review starts reviewing)
 ---   hint     the keys, as one short line, echoed on entry
@@ -108,8 +109,10 @@ function M.define(name, spec)
     end
     modes[name] = spec
     table.insert(order, name)
-    if spec.entry then
-        vim.keymap.set('n', spec.entry, function()
+    spec.entries = type(spec.entry) == 'table' and spec.entry or { spec.entry }
+    spec.entry = spec.entries[1]
+    for _, lhs in ipairs(spec.entries) do
+        vim.keymap.set('n', lhs, function()
             M.open(name)
         end, { desc = 'Mode: ' .. spec.desc })
     end
@@ -150,7 +153,7 @@ function M.list()
                 leave = false,
             })
         end
-        table.insert(out, { name = name, desc = spec.desc, entry = spec.entry, keys = keys })
+        table.insert(out, { name = name, desc = spec.desc, entry = spec.entry, entries = spec.entries, keys = keys })
     end
     return out
 end

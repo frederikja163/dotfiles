@@ -5,7 +5,10 @@
 -- same thing everywhere: h j k l are left, down, up, right, as the Ctrl chords
 -- below, as the modes in ide.modes and as SUPER+h in Hyprland. A verb is the
 -- leader and a letter, and either does one thing or enters a mode, in which the
--- motions are bare (<leader>s then l, l, l). In Hyprland SHIFT widens a verb's
+-- motions are bare (<leader>s then l, l, l). Alt and the same letter enters a mode
+-- in one chord (<M-s>, <M-m>, <M-r>, <M-d>), and is the only way into the debug
+-- mode, whose letter the diagnostics have. Left Alt only: right Alt is AltGr,
+-- which types the Danish letters (hypr/input.lua). In Hyprland SHIFT widens a verb's
 -- scope (SHIFT+M widens SUPER+M to the column). Here it narrows it, for the finds
 -- that have a scope: <leader>fr is the symbols of the solution, the usual thing to
 -- look for, and <leader>fR is the symbols of this buffer; fd and fD likewise. It is
@@ -165,12 +168,12 @@ map('n', '[e', function()
     vim.diagnostic.jump({ count = -1, severity = vim.diagnostic.severity.ERROR, float = true })
 end, { desc = 'Previous error' })
 
--- The diagnostics under the cursor. <leader>d is the debug mode, which was on
--- <leader>D and cost three keys to enter; x is the usual letter for problems.
--- Neovim's own <C-w>d is a chord that is awkward to type for something this
--- frequent, and stays as it is. <C-d> was considered and is not used: it scrolls
--- half a page, which is more frequent still.
-map('n', '<leader>x', vim.diagnostic.open_float, { desc = 'Show the diagnostics under the cursor' })
+-- The diagnostics under the cursor, which is used all the time, so it has the
+-- short key. Neovim's own <C-w>d is a chord that is awkward to type for something
+-- this frequent, and stays as it is. <C-d> was considered and is not used: it
+-- scrolls half a page, which is more frequent still. <leader>x was tried and
+-- dropped: d was already in the fingers, and the debug mode moved instead.
+map('n', '<leader>d', vim.diagnostic.open_float, { desc = 'Show the diagnostics under the cursor' })
 
 -- Review is a mode, on <leader>r, and is declared with its keys in ide.review.
 -- What stays out here is what is useful with no review running.

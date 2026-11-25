@@ -742,7 +742,7 @@ end
 
 modal.define('review', {
     desc = 'Review the diff, hunk by hunk',
-    entry = '<leader>r',
+    entry = { '<leader>r', '<M-r>' },
     open = enter,
     hint = 'j/k hunk · Tab/S-Tab file · d drop · u undo · l list · / hunks · f files · b base · s side-by-side · q stop',
     -- Long, because it is a mode for reading: a hunk takes as long as it takes,

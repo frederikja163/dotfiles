@@ -1452,21 +1452,41 @@ end
 -- focusing it, and the column is identified by the focused window's stable id
 -- and the desktop it is on, both of which would by then be gone (or be a
 -- different window).
-local function move_column_to_new_desktop_on_screen(n)
-    local slot = monitor_for(n)
-    if not slot or not slot.monitor then
-        return
-    end
-
+local function move_focused_column_to_new_desktop(mon)
     local win = hl.get_active_window()
     if not win or win.floating or not win.workspace then
         return
     end
 
     local source = win.workspace.id
-    local target_id = create_new_desktop_on(slot.monitor)
+    local target_id = create_new_desktop_on(mon)
     if target_id then
         columns.move_column_to_workspace(source, target_id, win.stable_id)
+    end
+end
+
+local function move_column_to_new_desktop_on_screen(n)
+    local slot = monitor_for(n)
+    if not slot or not slot.monitor then
+        return
+    end
+
+    move_focused_column_to_new_desktop(slot.monitor)
+end
+
+-- The two above without naming a screen, for `n` inside the move modes: the
+-- same "here" as SUPER+D then `n`, so the key means the same thing in both.
+local function move_window_to_new_desktop_here()
+    local mon = hl.get_active_monitor()
+    if mon then
+        move_focused_window_to_new_desktop(mon)
+    end
+end
+
+local function move_column_to_new_desktop_here()
+    local mon = hl.get_active_monitor()
+    if mon then
+        move_focused_column_to_new_desktop(mon)
     end
 end
 
@@ -1711,6 +1731,8 @@ return {
     move_window_to_new_desktop_on_screen = move_window_to_new_desktop_on_screen,
     move_column_to_screen = move_column_to_screen,
     move_column_to_new_desktop_on_screen = move_column_to_new_desktop_on_screen,
+    move_window_to_new_desktop_here = move_window_to_new_desktop_here,
+    move_column_to_new_desktop_here = move_column_to_new_desktop_here,
     move_desktop_to_screen = move_desktop_to_screen,
     move_desktop_in_row = move_desktop_in_row,
     toggle_mirror_screen = toggle_mirror_screen,
