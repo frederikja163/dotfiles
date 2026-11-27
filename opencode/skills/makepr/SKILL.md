@@ -12,11 +12,11 @@ metadata:
   unless I named another. Say both in one line.
 - Check that the work is committed and that the branch is where I say it is,
   from local state only (`git status -sb`, `git log --oneline @{u}..`). Do not
-  fetch or contact the remote to check; that is mine to do. If the tree is
-  dirty, or commits are not on the upstream, stop and say which. For the first,
-  the commit agent (`/commit`) makes the commit; for the second, give me the
-  exact `git push` command to run. Do not push, and do not set up a remote, a
-  token or HTTPS to get round it.
+  fetch or contact the remote to check; that is mine to do. If commits are not
+  on the upstream, stop and give me the exact `git push` command to run. A dirty
+  tree does not stop the pull request; see Line counts for what it means for
+  the table. Do not push, and do not set up a remote, a token or HTTPS to get
+  round it.
 - Read the commits and the diff against the base (`git log --oneline BASE..`,
   `git diff BASE...`) so the description says why, which is what the diff does
   not.
@@ -66,8 +66,10 @@ branch the PR is made from:
   only lines added and removed from the merge base to `HEAD` (`BASE`, which is
   what a pull request shows), so the work has to be committed first.
   `--require-clean` is what holds you to that: with uncommitted work it prints
-  no table and exits with status 3. Stop and ask me to run `/commit`, then run
-  it again; do not drop the flag to get a number out of it.
+  no table and exits with status 3. If it fails for that or any other reason,
+  still create the pull request: leave the table out, and say in your reply
+  that it is missing and why. Do not drop the flag to get a number out of it,
+  and do not estimate one.
 - Pass the PR's real base as `BASE:<branch>` if it is not the default branch.
   A bare branch name means that branch's tip, which also counts whatever it
   gained after the PR branched off. Change is added minus removed.
@@ -82,5 +84,5 @@ branch the PR is made from:
   (lockfiles, minified bundles) were left out needs nothing.
 
 `lines-changed` is on `PATH` from `~/dotfiles/bin`, and runs on `dotnet-script`.
-If it is not there -- a machine without these dotfiles -- say that the table is
-missing rather than estimating one.
+If it is not there -- a machine without these dotfiles -- create the pull request
+without the table and say that it is missing, rather than estimating one.

@@ -273,11 +273,10 @@ print("scenario: every mode can be left")
 -- add_exits in modes.lua.
 --
 -- Which is why the move modes have none: their h/j/k/l and Tab repeat, even
--- though their screen keys are still one-shot. Only the pure one-shot modes
--- keep it -- the by-desktop twins reached with `d`, and desktop and display.
+-- though their screen keys are still one-shot. The by-desktop twins reached
+-- with `d` are the same now, since h/l and Tab step in them. Only the pure
+-- one-shot modes keep it -- desktop and display.
 local HAS_CATCHALL = {
-    ["move to desktop"] = true,
-    ["move column to desktop"] = true,
     ["desktop"] = true,
     ["display"] = true,
 }

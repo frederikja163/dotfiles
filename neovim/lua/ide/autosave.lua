@@ -28,17 +28,12 @@ local function write_if_possible()
     end
 end
 
--- No byte order mark is written. Neovim keeps one the file was read with ('bomb'
--- is set by the read), so a .cs file saved by Visual Studio would go on getting it
--- back from every write here. Clearing the option in BufWritePre, rather than on
--- read, leaves the buffer unmodified when nothing was edited, so the mark goes at
--- the first real write and just opening a file never touches it.
-vim.api.nvim_create_autocmd("BufWritePre", {
-    group = augroup,
-    callback = function()
-        vim.bo.bomb = false
-    end,
-})
+-- The byte order mark is left alone. Neovim keeps one the file was read with
+-- ('bomb' is set by the read) and writes none to a file that had none, so a write
+-- changes nothing about it. This used to clear 'bomb' in BufWritePre so that no
+-- mark was ever written, and in a repository where some files carry one and some
+-- do not that showed up in git as the first line of every file saved changing.
+-- Whether a file has a mark is the repository's business, not the editor's.
 
 -- Not while a review is on. The buffer is being read against a revision, and a
 -- write that reformats it -- autosave writes on every focus change -- puts

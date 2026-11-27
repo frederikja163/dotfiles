@@ -611,9 +611,32 @@ for _, scope in ipairs(MOVE_SCOPES) do
                                              :format(scope.noun, n) })
             end
 
+            -- Everything the desktop mode (SUPER+D) has, so that this reads as
+            -- "go to a desktop", with the window or column coming along.
+            -- Stepping to the neighbour is sticky, as it is one level up: it
+            -- is a nudge you repeat, and the number keys and `n` below are
+            -- the destinations that end the mode.
+            bind_in_mode("Tab", sticky(function() scope.desktop(1) end),
+                         { description = ("Move the %s to the next desktop on this screen"):format(scope.noun) })
+            bind_in_mode("SHIFT + Tab", sticky(function() scope.desktop(-1) end),
+                         { description = ("Move the %s to the previous desktop on this screen"):format(scope.noun) })
+
+            for _, d in ipairs(DIRECTIONS) do
+                if d.col then
+                    local step = d.col == "prev" and -1 or 1
+                    for i, key in ipairs(d.keys) do
+                        bind_in_mode(key, sticky(function() scope.desktop(step) end),
+                                     { repeating = true,
+                                       description = i == 1
+                                         and ("Move the %s to the %s desktop on this screen")
+                                             :format(scope.noun, d.col == "prev" and "previous" or "next")
+                                         or nil })
+                    end
+                end
+            end
+
             -- Not a number, but the same `n` as in the mode this one came
-            -- from. Without it the catchall below read it as "some other key"
-            -- and simply ended the mode.
+            -- from. Without it it was an unbound key and ended nothing.
             if scope.new_here then
                 for _, key in ipairs({ "n", "CTRL + n" }) do
                     bind_in_mode(key, oneshot(scope.new_here),
@@ -621,7 +644,9 @@ for _, scope in ipairs(MOVE_SCOPES) do
                 end
             end
 
-            add_exits(desktop_submap_of(scope), true)
+            -- No catchall: the stepping keys above are sticky, and it would
+            -- cancel the mode on every one of them. See add_exits.
+            add_exits(desktop_submap_of(scope), false)
         end)
     end
 end

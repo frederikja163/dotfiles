@@ -131,7 +131,18 @@ T.async(function()
     T.check('and opening it changes nothing on disk', bytes(bom_file), '\239\187\191one\n')
     vim.api.nvim_buf_set_lines(0, 0, -1, false, { 'two' })
     vim.cmd.write()
-    T.check('a write drops the mark', bytes(bom_file), 'two\n')
+    T.check('a write keeps the mark', bytes(bom_file), '\239\187\191two\n')
+    vim.cmd.bwipeout()
+
+    local plain_file = root .. '/Plain.txt'
+    local p = assert(io.open(plain_file, 'wb'))
+    p:write('one\n')
+    p:close()
+    vim.cmd.edit(plain_file)
+    T.check('a file without a mark is read as having none', vim.bo.bomb, false)
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, { 'two' })
+    vim.cmd.write()
+    T.check('and a write does not add one', bytes(plain_file), 'two\n')
     vim.cmd.bwipeout()
 
     ------------------------------------------------------------------------
