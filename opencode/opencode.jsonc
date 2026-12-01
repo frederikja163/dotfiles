@@ -56,10 +56,16 @@
   // instruction file is not reported. install.sh links opencode/ to
   // ~/.config/opencode, so this still points at the repo's own copy on any
   // machine.
+  // notifications.md is a few lines on purpose: it only has to make the agent
+  // offer a reminder unprompted, which needs text that is always in context. The
+  // rules for setting one (guess first, corrections, event-based triggers) are
+  // in skills/notify/SKILL.md, loaded by /notify or when the agent offers one, so
+  // sessions that never set a reminder do not carry them.
   "instructions": [
     "~/.config/opencode/comments.md",
     "~/.config/opencode/commits.md",
-    "~/.config/opencode/git-remotes.md"
+    "~/.config/opencode/git-remotes.md",
+    "~/.config/opencode/notifications.md"
   ],
 
   // No mode may touch git history without a decision from you.
