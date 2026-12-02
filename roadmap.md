@@ -1,6 +1,5 @@
 # Bugs
 New desktop name after first 9
-Many pills in bar - Scroll workspaces
 
 # Features
 mini.pick preview
@@ -15,10 +14,6 @@ Machine specific settings
     - jellyfin
  - Auto-Open apps
     - Discord
-
-# Work laptop
-fredandr
-Fingeprint
 
 # Depends on Scoria
 Github integration
