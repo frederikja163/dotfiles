@@ -13,7 +13,8 @@
 -- Review is looked at through package.loaded rather than required: the
 -- statusline is drawn at startup, and pulling the review module (and with it
 -- gitsigns) in for a label that is empty almost always would be the wrong
--- thing to be waiting for.
+-- thing to be waiting for. The same goes for the debugger and for ide.share,
+-- whose label says an opencode is connected.
 --
 -- Highlights are derived from the colour scheme's own groups, reversed, so they
 -- follow whatever scheme is on -- and survive `transparent_background`, where a
@@ -35,6 +36,7 @@ local function highlights()
     vim.api.nvim_set_hl(0, 'IdeReview', derive('Function'))
     vim.api.nvim_set_hl(0, 'IdeJob', derive('DiagnosticInfo'))
     vim.api.nvim_set_hl(0, 'IdeDebug', derive('DiagnosticError'))
+    vim.api.nvim_set_hl(0, 'IdeShare', derive('DiagnosticOk'))
 end
 
 local function diagnostics(buf)
@@ -92,6 +94,29 @@ local function render(win)
     local job = vim.g.ide_job
     if job and job ~= '' then
         table.insert(left, ('%%#IdeJob# ⟳ %s %%*'):format(escape(tostring(job):upper())))
+    end
+
+    -- An opencode that is following this editor: what is open is being told to
+    -- it. Read through package.loaded like review and debug, and for their reason;
+    -- and only in the window that is current, since it is about the editor and
+    -- not about a window, and a split would otherwise say it twice.
+    --
+    -- Asked through its own pcall. The guard around the whole line below would
+    -- catch a fault here too, but by drawing a plain line: the mode, the review
+    -- and the diagnostics all gone because the label for an opencode went wrong.
+    --
+    -- A table, and not merely something: a module that raised as it loaded is not
+    -- absent from package.loaded but a placeholder in it (the one behind "loop or
+    -- previous error loading module"), which is not a table and cannot be indexed.
+    -- That was found by booting the config with ide.share broken on purpose
+    -- (tests/nvim/test_share_wiring.lua), and it turned the whole statusline into
+    -- the plain fallback for an editor that was otherwise working.
+    local sharing = package.loaded['ide.share']
+    if current and type(sharing) == 'table' then
+        local ok, connected = pcall(sharing.connected)
+        if ok and connected then
+            table.insert(left, '%#IdeShare# OPENCODE %*')
+        end
     end
 
     table.insert(left, ' %f%m%r')

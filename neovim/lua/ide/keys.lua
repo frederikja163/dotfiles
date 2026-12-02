@@ -179,6 +179,17 @@ map('n', '<leader>d', vim.diagnostic.open_float, { desc = 'Show the diagnostics 
 -- What stays out here is what is useful with no review running.
 map('n', '<leader>hp', gitsigns.preview_hunk_inline, { desc = 'Preview this hunk inline' })
 
+-- Pointing the opencode on this desktop at lines (ide.share). What is open and
+-- what is selected reaches it by itself, one thing at a time and replaced by the
+-- next; this puts @file#12-20 in its prompt for the lines selected and leaves
+-- Visual mode, so that several pieces of code can be in one question. It shares
+-- <leader>r with the review mode and cannot clash with it: a mode is entered from
+-- Normal mode and this is for Visual mode. ide.share is required inside, so that a
+-- fault there is a key that fails and not an editor that does not start.
+map('x', '<leader>r', function()
+    require('ide.share').reference()
+end, { desc = 'Send these lines to opencode as a reference (@file#12-20)' })
+
 -- In a :diffsplit, ]c and [c are vim's own and keep working the vim way.
 for key, direction in pairs({ [']c'] = 'next', ['[c'] = 'prev' }) do
     map('n', key, function()

@@ -15,8 +15,13 @@
 #   ./tests/test_nvim.sh             all of them
 #   ./tests/test_nvim.sh review      those with "review" in the name
 #
-# A test that needs a program that is not installed (netcoredbg, dotnet) says
-# SKIPPED and carries on; the others do not depend on anything installed.
+# tests/test_share_opencode.sh is the other slow one, about half a minute: it runs
+# opencode's real TUI against the real nvim config and reads what the TUI shows and
+# what the model is sent. It is what to run after opencode is updated, and it works
+# in a tree of its own -- nothing of the running session's opencode is reached.
+#
+# A test that needs a program that is not installed (netcoredbg, dotnet, opencode)
+# says SKIPPED and carries on; the others do not depend on anything installed.
 set -uo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."

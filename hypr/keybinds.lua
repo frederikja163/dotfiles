@@ -104,11 +104,21 @@ end, { description = "App: IDE, Rider for a .NET solution (where this desktop is
 -- same trick as SUPER+Q, just with a program to run once kitty is there. Its
 -- desktop directory is the one thing a keybind-launched process does not get
 -- from the shell, hence the explicit --directory.
+--
+-- The program is lib/opencode-paired and not opencode: it works out which
+-- desktop it is on and starts opencode following the nvim there (the port is
+-- hypr/pairing.lua's). It is the script that asks rather than this bind that
+-- hands it a port, so the pairing is right wherever the window is when it
+-- starts, and is asked again each time a session restore (session.lua) starts
+-- the same command line. Named by its path, as autostart.lua names
+-- dunst-follow: it is in lib/ because nobody types it.
+local opencode_paired = (os.getenv("HOME") or "") .. "/dotfiles/lib/opencode-paired"
+
 hl.bind(mainMod .. " + O", function()
     local directory = require("quake").directory() or os.getenv("HOME") or "."
     hl.dispatch(hl.dsp.exec_cmd(
-        ("%s --directory '%s' opencode"):format(terminal, directory:gsub("'", "'\\''"))))
-end, { description = "App: opencode (where this desktop is)" })
+        ("%s --directory '%s' %s"):format(terminal, directory:gsub("'", "'\\''"), opencode_paired)))
+end, { description = "App: opencode (where this desktop is, following its nvim)" })
 -- The three whole-window shapes, on the same letter.
 --
 --   SUPER+F         maximized: the screen minus the bar, above everything else

@@ -29,6 +29,8 @@
 --   completion   insert-mode completion, Neovim's own
 --   modal        the engine for sticky modes
 --   modes        the window modes, size and move
+--   share        telling the opencode on this desktop what file and selection
+--                are open; before statusline, which looks for it by name
 --   statusline   what the keyboard is doing, and where the editor is
 --   palette      the key cheatsheet and the command palette
 --   keys         every key; last, because it binds what the others export
@@ -63,6 +65,7 @@ for _, name in ipairs({
     'completion',
     'modal',
     'modes',
+    'share',
     'statusline',
     'palette',
     'keys',

@@ -81,6 +81,27 @@ _prompt_to_bottom() {
 autoload -Uz add-zsh-hook
 add-zsh-hook precmd _prompt_to_bottom
 
+# --- opencode -------------------------------------------------------------------
+# Typing `opencode` starts it following the nvim on this desktop, as SUPER+O does:
+# lib/opencode-paired asks the compositor which desktop the terminal is on and
+# sets OPENCODE_EDITOR_SSE_PORT for it. Both ends of the pair work out the same
+# port from the same place (hypr/pairing.lua), so nothing here knows the number.
+#
+# A function, not an alias: it has to run a script and pass the arguments
+# through, and it only ever stands in front of the typed command -- the script
+# runs the real one with `exec`, which looks on PATH and does not see functions.
+# `command opencode` still gets the plain program. The fallback is for a clone
+# that is not at ~/dotfiles (the PATH lines below pin it too), where the tool
+# should still start and not die on a missing helper.
+opencode() {
+  local paired="$HOME/dotfiles/lib/opencode-paired"
+  if [[ -x $paired ]]; then
+    "$paired" "$@"
+  else
+    command opencode "$@"
+  fi
+}
+
 # --- git root ------------------------------------------------------------------
 export_git_root() {
     local git_root_dir=$(git rev-parse --show-toplevel 2> /dev/null)

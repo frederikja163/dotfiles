@@ -18,6 +18,7 @@
 --   modes        every axis key, and the modes they work inside
 --   quake        drop-down terminal, one per desktop
 --   desknames    what a desktop is called: its title, directory or program
+--   pairing      the port an nvim and an opencode on one desktop meet on
 --   session      what was open and where, written down and put back at login
 --   autostart    processes launched with the session
 
@@ -46,6 +47,11 @@ require("desknames")
 -- belongs to. Nothing requires it back -- bin/music reaches it through
 -- `hyprctl repl`.
 require("musicmark")
+
+-- Which port the nvim and the opencode of a desktop meet on. Nothing requires
+-- it back: lib/pairing-port reaches it through `hyprctl repl`, so it is listed
+-- here for `--verify-config` to read it, and it does nothing at load.
+require("pairing")
 
 -- After quake and deskbinds, both of which it asks about the session it is
 -- writing down.

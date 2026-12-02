@@ -53,6 +53,19 @@ Tests that need a program (`dotnet`, `roslyn-language-server`, `netcoredbg`) say
 them proves less. `netcoredbg-bin` is in `packages/aur.txt`; to run its test
 before installing it, put a copy of the release tarball on `PATH`.
 
+**On a machine where `nvim` is bob's stand-in, the `full` tests need `NVIM`.** The
+stand-in looks for its own files under `XDG_DATA_HOME`, which `full` moves, and
+fails with "The used file required for bob could not be found" before running
+anything. Point `NVIM` at the real binary, `~/.local/share/bob/v*/bin/nvim`:
+`NVIM=~/.local/share/bob/v0.12.5/bin/nvim ./tests/test_nvim.sh`. (`bare` tests do
+not move it and are unaffected.)
+
+`tests/test_share_opencode.sh` is not one of these: it starts opencode's real TUI
+(`--standalone`, a `HOME` and `XDG_*` of its own, a fake model, its way out a
+proxy that refuses), reads it through a small terminal emulator in
+`tests/share_opencode/vt.py`, and is what to run after opencode is updated; see
+`ide.share` below.
+
 ### Writing one
 
 `tests/nvim/lib.lua` has `check`, `ok`, `section`, `wait`, `finish`, a watchdog
@@ -89,8 +102,22 @@ Mistakes that cost an hour each, so that they cost none again:
 - A stopped fake client stays registered until it reports its exit
   (`dispatchers.on_exit`), and goes on being asked.
 
+- A test must not be able to reach the repository. The full config has autosave
+  and the review mode in it, and a test that sits in the repository's directory and
+  types `<leader>r` in Normal mode starts a review of the working tree, after which
+  autosave rewrote `hypr/hyprland.lua` -- the file the compositor watches. `cd` into
+  a temporary directory first (`test_share_wiring.lua` does) and type no key that
+  opens files.
+- `nvim --server ... --remote-expr` prints a Lua boolean as `true`, not `v:true`; a
+  loop that waits for the wrong spelling falls through without failing. Give such a
+  loop a failure branch.
+- An nvim started with `--listen` makes its socket long before the config has run.
+  `v:vim_did_enter` is the signal that everything in `init.lua` is done.
+
 After writing a test of a guarantee, **break the code on purpose and watch it
-fail**.
+fail**. For something that is checked in a real editor or against a real program,
+break a *copy* (`E2E_REPO` in `tests/share_opencode/run.py` is the directory whose
+`neovim/` is used), so that a run that is killed cannot leave a mutant in the tree.
 
 ## What is silent or misleading
 
@@ -125,6 +152,62 @@ fail**.
   branch stays there. The lockfile records `version` with its quotes (`"'main'"`).
 - A bare `nvim -u NONE` still has the parsers nvim-treesitter built, from the data
   directory's `site/`, which is on the runtimepath.
+- `vim.env.X` is nil for a variable that is set and empty, the same as for one that
+  is not. `os.getenv` tells them apart, and it matters where an empty value means
+  something (`OPENCODE_EDITOR_SSE_PORT=` is how one opencode is told to follow no
+  editor).
+- `vim.json.encode` passes bytes that are not UTF-8 through unchanged, and a strict
+  peer may drop the connection over them; `vim.fn.json_encode` raises instead. A
+  selection from a file in another encoding gets there. `ide.share` replaces each bad
+  byte itself, with the ranges of RFC 3629.
+- `getregionpos()` ends a segment at the last *byte* of its last character (1-based),
+  so as an offset from 0 it is already one past that character. `getpos('v')` is the
+  other end of Visual mode, and `mode()` is `v`, `V` or the character `\22`.
+- A module that raised while loading is not absent from `package.loaded` but a
+  placeholder in it that is not a table, and `package.loaded['x'].f()` raises. Code
+  that looks at a module without requiring it, as the statusline does for review,
+  debug and share, has to check `type(...) == 'table'`. The statusline was the plain
+  fallback for a whole editor over this until a test broke `ide.share` on purpose.
+- `uv.tcp_t:listen()` is what reports a port in use (`EADDRINUSE`); `bind()` has
+  already said 0. Check the result of `listen`.
+- `string.char(unpack(bytes))` fails for a long table, as `unpack` puts every value on
+  the stack: do 2 KB at a time.
+
+### ide.share and opencode
+
+opencode's TUI follows an editor, and its documentation says nothing of how: only
+`prompt.editor` in `cli.json`, which turns it off, is documented. What follows was
+read out of the binary (`strings /usr/bin/opencode`, then the minified code around
+`EditorContext`, `selection_changed` and `at_mentioned`) and checked by running the
+real TUI against `ide.share`, which `tests/test_share_opencode.sh` does and the
+other tests cannot:
+
+- It reads `OPENCODE_EDITOR_SSE_PORT` **once, at start**, and keeps connecting to
+  `ws://127.0.0.1:<port>`. Without it, it scans `~/.claude/ide/*.lock` for an editor
+  whose workspace holds its directory, which cannot be tied to one desktop.
+- It sends no `Origin` and, when given the port this way, no token. The client is
+  Bun's WebSocket, so a test can use the real one: `BUN_BE_BUN=1 opencode -e '<js>'`
+  (also `BUN_BE_BUN=1 opencode test`, Bun's test runner).
+- `selection_changed` carries `{ filePath, ranges = { { text, selection = { start,
+  end } } } }` with at least one range. Lines are printed as they arrive, so they
+  count from 1. A start equal to the end means "no selection", and the next prompt
+  carries "The user opened the file ..." instead of "The user selected #2-3 from ...".
+  `at_mentioned` carries `{ filePath, lineStart, lineEnd }` and puts `@file#2-3` in the
+  prompt, where the cursor is; the model is then sent the file's lines.
+- There is **no message that clears a selection**. It goes with a change of directory
+  (`/cd`) or with "Remove editor context" in the command palette. So `:Toggle share
+  off` cannot take back what the footer shows; it stops anything more being sent.
+- "Sent" is a flag that every *change* resets, so Visual mode and back to the file
+  alone is two changes and the "opened" note is sent again, though the final state is
+  what it was told before. One repeated line per reference; not worth avoiding.
+- A server that is not there yet is retried after 1, 2, 4, 8 and then every 10
+  seconds, so an opencode started before the editor can take ten seconds to find it.
+  Started after, it connects at once, and an editor that comes back is found again.
+- A prompt is sent with the editor note as a separate user message before it, so the
+  model's request has the note and the prompt as two messages.
+
+It is an undocumented surface, and an opencode update can change it with every
+unit test still green: run `./tests/test_share_opencode.sh` after one.
 
 ### nvim-treesitter
 

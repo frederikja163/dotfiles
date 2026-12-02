@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# Print the port the nvim and the opencode of a desktop meet on, for the desktop
+# the program asking is on, and print nothing when it is on none.
+#
+#   pairing-port             the program that runs this: its parent's desktop
+#   pairing-port 12345       the desktop of the window that process 12345 is in
+#   pairing-port --wait      the same, for a window that may not exist yet
+#
+# Exit status 0 with the port on stdout, or 1 and no output: a caller tests the
+# status, so "nothing to pair with" is not an error message anyone has to read.
+#
+# What the port is, and why, is in hypr/pairing.lua; this is only the question
+# put to it. It lives in lib/ because nothing is typed here: nvim asks it from
+# ide.share, and lib/opencode-paired from the keybind and the zsh function. The
+# formula stays in one place, in the compositor, which also knows what no shell
+# can: whether a window is a desktop's, a quake terminal's or Teams'.
+#
+# Asked about the ancestors, not the process. The program that wants a port is
+# an nvim or an opencode, and the window is its terminal, a few parents up
+# (nvim -> zsh -> kitty, and nvim has a server process under its own TUI). KITTY_PID
+# names the terminal for kitty and nobody else; the walk up the parent chain
+# finds the window of anything that has one, and hypr/pairing.lua takes the
+# nearest ancestor that does. The chain is read from /proc with shell builtins
+# only -- no ps, no pgrep -- since this runs on every nvim start and every
+# terminal's `opencode`, and a fork per ancestor is what pgrep's 50ms came from
+# (see bin/terminal-cwd).
+#
+# `--wait` is for a program started a moment after its terminal, the way
+# SUPER+O starts opencode: kitty runs the program while its window is still
+# being made, and the compositor has not heard of it yet. It asks again every
+# 50ms for up to two seconds, and only when the answer was "no such window" --
+# an answer that is not that (the compositor is not running) is final. A window
+# that exists but has no port (Teams, a nested compositor) is also "nothing"
+# to this script, so it waits that long for those too; nothing is ever started
+# from one, so that is a cost in theory.
+#
+# PAIRING_PORT_TRIES and PAIRING_PORT_INTERVAL change the wait. They exist for
+# tests/test_pairing_port.sh, which would otherwise take two seconds to watch it
+# give up.
+set -uo pipefail
+
+wait=0
+pid=""
+for arg in "$@"; do
+    case "$arg" in
+        --wait) wait=1 ;;
+        -h|--help)
+            sed -n '2,6p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'
+            exit 0
+            ;;
+        *[!0-9]*|"")
+            echo "pairing-port: not a pid: $arg" >&2
+            exit 2
+            ;;
+        *) pid="$arg" ;;
+    esac
+done
+
+# Not in a Hyprland session at all (a console, ssh, a test): nothing to ask, and
+# nothing to say about it either.
+[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] || exit 1
+command -v hyprctl >/dev/null || exit 1
+
+chain=""
+count=0
+current="${pid:-$PPID}"
+while [ "$current" -gt 1 ] && [ "$count" -lt 64 ]; do
+    chain="${chain:+$chain,}$current"
+    count=$((count + 1))
+
+    # The status line is "pid (comm) state ppid ...", and comm may hold spaces
+    # and parentheses, so the parent is found from the *last* ")" and not by
+    # counting fields from the front. A process that has gone ends the walk.
+    { stat="$(</proc/"$current"/stat)"; } 2>/dev/null || break
+    rest="${stat##*) }"
+    rest="${rest#* }"
+    current="${rest%% *}"
+    case "$current" in
+        ""|*[!0-9]*) break ;;
+    esac
+done
+
+[ -n "$chain" ] || exit 1
+
+tries=1
+[ "$wait" -eq 1 ] && tries="${PAIRING_PORT_TRIES:-40}"
+
+while :; do
+    # Bounded: a compositor that does not answer must not hold up a shell
+    # prompt, or an opencode that is waiting to start.
+    answer="$(timeout 2 hyprctl repl "return require('pairing').port_for_pids({$chain})" 2>/dev/null)" || exit 1
+
+    case "$answer" in
+        *[!0-9]*)
+            # `nil`: no such window. Anything else is an error text from the
+            # compositor, which waiting will not change.
+            [ "$answer" = "nil" ] || exit 1
+            ;;
+        "") exit 1 ;;
+        *)
+            printf '%s\n' "$answer"
+            exit 0
+            ;;
+    esac
+
+    tries=$((tries - 1))
+    [ "$tries" -gt 0 ] || exit 1
+    sleep "${PAIRING_PORT_INTERVAL:-0.05}"
+done

@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Start opencode so that it follows the nvim on the same desktop.
+#
+# opencode connects to an editor on the port named by OPENCODE_EDITOR_SSE_PORT,
+# which it reads once, when it starts: whatever starts it has to say. hypr/
+# pairing.lua says what the port of a desktop is and lib/pairing-port asks it;
+# this puts the answer in the environment and becomes opencode, so what runs is
+# opencode itself, with this script nowhere in its process tree.
+#
+# Three things start it, and all three come through here so that they cannot
+# disagree. SUPER+O starts a terminal with this as its program. The `opencode`
+# function in zsh/.zshrc runs it for one typed at a prompt, including in the
+# quake terminal. And a session restore (hypr/session.lua) starts the terminal
+# again with the same command line, which is why the port is not written into
+# that command line by the keybind: a window moved to another desktop would be
+# put back with its old desktop's port, and here it asks again, where it is.
+#
+# The terminal's window may not exist yet. kitty runs its program while it is
+# still making the window, so from SUPER+O the compositor has not heard of it,
+# which is what --wait is for. For a typed command the window has been there for
+# a long time and the first answer comes back at once.
+#
+# Only for a terminal on both ends. `opencode run ...` in a pipe, or from a
+# script, is not the TUI and has no editor to follow, and asking the compositor
+# for those would only make them slower.
+#
+# A port already in the environment is left alone, whoever put it there: setting
+# it by hand is the way to point opencode at some other editor, and an empty one
+# is the way to turn this off for a run -- it is still set, so nothing is asked,
+# and opencode treats it as no port and goes looking for lock files instead,
+# which nothing here writes.
+#
+# When there is a compositor and still no port, opencode starts without one and
+# says so in a notification. The TUI draws over the terminal a moment later, so
+# nothing printed here would be seen, and an opencode that silently ignores the
+# editor looks the same as one that is working and has nothing to show.
+set -uo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+if [ -z "${OPENCODE_EDITOR_SSE_PORT+set}" ] && [ -t 0 ] && [ -t 1 ]; then
+    if port="$("$here/pairing-port" --wait)" && [ -n "$port" ]; then
+        export OPENCODE_EDITOR_SSE_PORT="$port"
+    elif [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+        notify-send --urgency=low "opencode" \
+            "Could not tell which desktop this is, so it is not following an nvim." 2>/dev/null
+    fi
+fi
+
+if ! command -v opencode >/dev/null; then
+    echo "opencode-paired: opencode is not on PATH" >&2
+    notify-send "opencode" "opencode is not on PATH" 2>/dev/null
+    exit 127
+fi
+
+exec opencode "$@"

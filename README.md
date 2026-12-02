@@ -64,6 +64,7 @@ catppuccin-mocha and JetBrainsMono Nerd Font throughout.
 | `modes.lua`       | every axis key, and the modes they work inside            |
 | `quake.lua`       | the drop-down terminal, one per desktop                   |
 | `desknames.lua`   | what a desktop is called: its title, its directory or its program |
+| `pairing.lua`     | which port the nvim and the opencode on one desktop meet on |
 | `autostart.lua`   | processes launched with the session                       |
 
 Also `hyprlock.conf`, `hypridle.conf` and `hyprpaper.conf`, which Hyprland
@@ -110,7 +111,10 @@ which they end with: a notice that opens the file in yazi, and the deleting of
 captures over thirty days old; `lib/indicator`, which feeds the bar's camera,
 microphone and Caps Lock pills; `lib/cleanup-worktrees`, which `git cleanup
 worktrees` runs, and `lib/cleanup-branches`, both on `lib/cleanup-lib.sh`, the editor-driven
-list they share; and `lib/lines-changed.csx`, the dotnet-script
+list they share; `lib/pairing-port`, which says which port the nvim and the
+opencode of a desktop meet on and which nvim asks, and `lib/opencode-paired`,
+which starts opencode on it, from `SUPER + O` and from the `opencode` function in
+`zsh/.zshrc`; and `lib/lines-changed.csx`, the dotnet-script
 that `bin/lines-changed` launches. That pair has nothing of this repo in it and
 is meant to be copied out whole.
 
@@ -160,7 +164,8 @@ without a `description` will not appear in the list.
 
 Apps open where the desktop is, meaning the directory of its quake terminal:
 ``SUPER + ` `` drops that terminal down, `SUPER + Q` opens another one beside it
-`SUPER + I` opens nvim there and `SUPER + SHIFT + I` runs `bin/ide`. It is flush to the top edge and draws
+`SUPER + I` opens nvim there, `SUPER + SHIFT + I` runs `bin/ide`, and `SUPER + O` opens opencode, which then
+follows that desktop's nvim (below). The quake terminal is flush to the top edge and draws
 *over* waybar, which is why the bar is on the `bottom` layer rather than `top`
 — see `waybar/config.jsonc`. The bar still reserves its strip, so no tiled
 window is ever placed under it.
@@ -186,12 +191,38 @@ own leaves it and does what it always does.
 | `gd` `grr` `gri` `grt` `grb` `grc` `grC` | definition, usages, implementations, type, base types, callers, callees: one result jumps, several open a picker where `Tab` previews the highlighted one (and `Tab` again goes back to the list) and `Ctrl-d` drops entries and `Ctrl-q` or `Alt-q` sends what is left to the quickfix or location list. `gd` is only this where a language server is attached; elsewhere it is Vim's own |
 | `]e` `[e`           | next and previous error |
 | `Space d`           | the diagnostics under the cursor (Neovim's `Ctrl-w d` still works) |
+| `Space r` in Visual mode | send those lines to opencode as a reference, `@file#12-20`, and leave Visual mode |
 
 Commands for what has no key, all in the palette: `:Review [ref]` (`HEAD`,
 `BASE`, `BASE:<branch>`, `BASE~2`, a branch, a tag or a commit), `:Build`,
 `:Test [all|file|nearest|last]`, `:Run`, `:Watch`, `:Debug [profile]`,
-`:DebugAttach`, `:Breakpoints`, `:Usings`, `:Toggle`, `:Fresh` and
+`:DebugAttach`, `:Breakpoints`, `:Usings`, `:Toggle`, `:Share`, `:Fresh` and
 `:Forget`. `ZR` restarts nvim and keeps the session.
+
+### nvim and opencode
+
+The opencode on a desktop is told what the nvim on the same desktop has open:
+the file, and while Visual mode is on the lines selected. It goes to the agent
+with your next prompt, once per change, and the footer of opencode's prompt shows
+it (`Foo.cs#12-20`). Each desktop has a pair of its own and meets no other: a
+desktop's port is `27100` plus its number (`hypr/pairing.lua`), and a quake
+terminal belongs to the desktop it drops over.
+
+Any nvim finds its own desktop (`lib/pairing-port`), however it was started, and
+follows its window to another desktop when it is moved. opencode has to be told at
+start, which `SUPER + O`, a typed `opencode` (a function in `zsh/.zshrc`) and a
+session restore all do through `lib/opencode-paired`. Started before the nvim it
+can take up to ten seconds to notice it; after, it is at once.
+
+`:Toggle share off` stops it (`:Toggle share on` starts it again), and `:Share`
+says why an nvim is not sharing. `Ctrl+P`, "Remove editor context" drops what
+opencode already has for one prompt. An nvim started by opencode itself (its
+`/editor`) never shares.
+
+This leans on part of opencode that its documentation does not mention, found in
+the binary. `./tests/test_share_opencode.sh` runs the real TUI against the real
+config and is what to run after opencode is updated. The reasoning is at the top of
+`neovim/lua/ide/share.lua`, `neovim/lua/ide/wsserver.lua` and `hypr/pairing.lua`.
 
 Two programs outside nvim are needed: `tree-sitter-cli` (pacman) builds the
 parsers, and `netcoredbg-bin` (AUR) is the debugger. Both are in `packages/`,
@@ -381,6 +412,7 @@ dotfiles-reload            # apply the dotfiles to the running session
 
 ./tests/run.sh             # Lua tests, then Hyprland --verify-config
 ./tests/sandbox.sh start   # a nested Hyprland, hidden, to try things in
+./tests/test_share_opencode.sh   # opencode's real TUI against nvim; after updating opencode
 ```
 
 `dotfiles-reload` runs the `hyprctl reload`, then restarts waybar and

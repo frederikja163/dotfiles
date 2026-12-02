@@ -135,6 +135,25 @@ These cost hours each. All verified against Hyprland 0.56.2.
 - **`hl.exec_cmd` does not run a shell.** Hyprland splits the arguments
   itself, quotes included, so `cmd 'a b'` arrives as one argument `a b` — but
   `>`, `&&` and `|` are not interpreted.
+- **A window in a special workspace has no workspace `id`.** `win.workspace.id` is
+  nil for a window in `special:teams` or in a quake terminal's workspace; only
+  `name` (`"special:quake-4"`) and `special = true` say where it is, which is why
+  `quake.desktop_of` exists and why anything that turns a window into a desktop
+  has to ask it before it reads an id (`hypr/pairing.lua` does). Read back from the
+  running compositor with `hyprctl repl`, not from the docs. Every window has a
+  `pid`, which is how a program is matched to its window.
+- **`hyprctl repl` prints what `tostring` gives, and Lua 5.5 spells a float with its
+  `.0`:** `return 27100.0 + 4` answers `27104.0`. A number a shell is going to use
+  has to be an integer first (`math.tointeger`), or the script has to be taught
+  to read `.0`. A returned `nil` is printed as `nil` with status 0; an error is
+  printed as `error: ...` with a non-zero status (7 was seen).
+- **`hyprctl repl 'return require("x")...'` loads a module from the config
+  directory with no reload.** `package.path` is that directory and `require` is
+  lazy, so a compositor started before `hypr/pairing.lua` existed found it at the
+  first call. A file that does nothing at load can be added and used that way; one
+  that binds or hooks at load does it at that moment, at runtime, and a later reload
+  forgets it. `hypr/pairing.lua` is written to do nothing at load for this reason, and
+  its test fails if it creates a timer, bind or hook there.
 
 ## Creating a timer during config load segfaults
 
@@ -221,6 +240,14 @@ inherited properties lie:
   opens happily, so `[ -t 0 ]` and a `/dev/tty` probe both claim there is a
   terminal — and a TUI started on that assumption draws on a console nobody is
   looking at. **`stdout` is the honest signal**; require both ends.
+- **It is not told which desktop it is on.** A program that has to know (an nvim, to
+  meet the opencode of its own desktop) finds out by walking its parents through
+  `/proc` until one is a window's pid, and asking the compositor about those
+  (`lib/pairing-port`, then `hypr/pairing.lua` through `hyprctl repl`). `KITTY_PID` is
+  the terminal's pid for kitty only; the walk works for anything that has a window,
+  and an nvim under a shell under a terminal finds it in a few steps. The program
+  that starts a terminal and then something in it (`SUPER+O`) asks for the answer
+  with `--wait`: the window is not in the compositor's list yet.
 
 ## Talking to a Lua-configured Hyprland
 

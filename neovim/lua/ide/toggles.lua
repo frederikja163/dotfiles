@@ -8,14 +8,17 @@
 --              told apart (Roslyn reports which, and Rider shows it the same way)
 --   format     format on write
 --   autosave   writing a buffer when focus leaves it
+--   share      telling the opencode on this desktop which file and selection
+--              you are looking at (ide.share, which has the rest of the story)
 --
 -- These are a command and not keys because they are set once and left, or
 -- flipped a few times a day at most; a key is for what is done every few
 -- minutes. They are not remembered between sessions: each starts in the state
--- below, which is the quiet one except for the usages highlight. Hints and
--- lenses add text to the screen and are off; the highlight only recolours text
--- that is already there, and is the part of an IDE that is missed when it is
--- not.
+-- below, which is the quiet one except for the usages highlight and sharing.
+-- Hints and lenses add text to the screen and are off; the highlight only
+-- recolours text that is already there, and is the part of an IDE that is missed
+-- when it is not; and sharing sends nothing at all unless an opencode on this
+-- desktop has connected to listen, which is the point of having both open.
 --
 -- The server does the hard part for the first three -- the settings that decide
 -- what a hint or a lens shows are in ide.lsp -- so what is switched here is only
@@ -103,6 +106,21 @@ M.items = {
             vim.g.ide_autosave = on
         end,
     },
+    {
+        name = 'share',
+        title = 'Share with opencode',
+        desc = 'tell the opencode on this desktop which file and selection you are looking at',
+        get = function()
+            return vim.g.ide_share ~= false
+        end,
+        set = function(on)
+            -- Required here and not at the top: a fault in ide.share is then a
+            -- toggle that raises, and not an editor that has no toggles. `get`
+            -- reads the variable and needs nothing loaded, so the palette and
+            -- the picker go on listing it either way.
+            require('ide.share').set_enabled(on)
+        end,
+    },
 }
 
 local by_name = {}
@@ -168,7 +186,7 @@ registry.command('Toggle', function(opts)
     M.set(name, value)
 end, {
     nargs = '?',
-    desc = 'Flip inlay hints, code lens, the usages highlight, format on write or autosave; with no argument, pick one',
+    desc = 'Flip inlay hints, code lens, the usages highlight, format on write, autosave or sharing with opencode; with no argument, pick one',
     complete = function(lead)
         local names = vim.tbl_map(function(item) return item.name end, M.items)
         return vim.tbl_filter(function(name)
