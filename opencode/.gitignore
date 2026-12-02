@@ -3,3 +3,6 @@ package.json
 package-lock.json
 bun.lock
 .gitignore
+# The background service's password. Tracked once by mistake (1ff94fe), which put it in
+# the public history; rotated since, and never to be committed again.
+service.json

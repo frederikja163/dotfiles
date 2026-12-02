@@ -396,14 +396,35 @@ install_links() {
     # the agents; the repo's own opencode.json beside AGENTS.md is a separate,
     # project-scoped file and is not linked anywhere.
     #
-    # No credentials go through here. opencode keeps those in
+    # No credentials are tracked here. opencode keeps those in
     # ~/.local/share/opencode/auth.json, outside the config directory entirely,
-    # which is what makes this safe to track in a public repo.
+    # which is what makes this safe to track in a public repo. The one secret that
+    # does land in this directory is the background service's password, in
+    # service.json, which opencode/.gitignore keeps out of git (it was tracked
+    # once, and is in the public history from then; that password is dead).
     #
     # opencode installs @opencode-ai/plugin into whatever directory this
     # resolves to and writes a .gitignore covering the npm droppings; that
     # .gitignore is tracked verbatim so regenerating it is a no-op.
     link opencode "$HOME/.config/opencode"
+
+    # The service's password, made here so it is never absent. opencode's
+    # background service is a server that runs shell commands as the user, on a
+    # port of the loopback address; without a password any local process or user
+    # can drive it. It does not make one by itself, only when asked, and
+    # `service get password` is the ask: it creates a random one if there is none
+    # and leaves an existing one alone, so this is safe to run again. Its output is
+    # the password, so it goes nowhere. It lands in the ignored service.json
+    # through the link above, mode 600. A service that is already running keeps
+    # the password it started with until it is restarted.
+    if command -v opencode >/dev/null; then
+        if opencode service get password >/dev/null 2>&1; then
+            chmod 600 "$HOME/.config/opencode/service.json" 2>/dev/null || true
+            echo "==> opencode service password in place (restart the service to apply a new one)"
+        else
+            echo "==> could not set an opencode service password; run: opencode service get password" >&2
+        fi
+    fi
 
     # What opens a directory: yazi, via the kitty-wrapping entry in the same
     # folder (see the comments in xdg/mimeapps.list). Separate links rather
