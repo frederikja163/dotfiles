@@ -1,12 +1,13 @@
 # Bugs
 New desktop name after first 9
+vertical monitor split
 
 # Features
-mini.pick preview
-Move desktop mode -> D -> 2 should move desktop after number two. Maybe with shift to mean before/after
-Media keys to scroll movies and videos backwards and forwards by a small amount
 nvim/opencode integration to give opencode context about where i am looking.
-Review likely breaking changes in my config
+Media keys to scroll movies and videos backwards and forwards by a small amount
+Easy sound output device switcher
+nvim move window uses super+hjkl
+notify notifications take me to the window that created it
 Machine specific settings
  - Packages
     - Steam
@@ -14,6 +15,8 @@ Machine specific settings
     - jellyfin
  - Auto-Open apps
     - Discord
+Review likely breaking changes in my config
+mini.pick preview
 
 # Depends on Scoria
 Github integration
