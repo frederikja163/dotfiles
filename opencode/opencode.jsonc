@@ -65,7 +65,8 @@
     "~/.config/opencode/comments.md",
     "~/.config/opencode/commits.md",
     "~/.config/opencode/git-remotes.md",
-    "~/.config/opencode/notifications.md"
+    "~/.config/opencode/notifications.md",
+    "~/.config/opencode/worktrees.md"
   ],
 
   // No mode may touch git history without a decision from you.
