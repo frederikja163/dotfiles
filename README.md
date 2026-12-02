@@ -219,6 +219,28 @@ says why an nvim is not sharing. `Ctrl+P`, "Remove editor context" drops what
 opencode already has for one prompt. An nvim started by opencode itself (its
 `/editor`) never shares.
 
+### Terminal commands
+
+The commands typed in a desktop's **quake terminal** go to the opencode on that
+desktop too: command line, exit status when it failed, how long when it took a
+while, and the directory, never the output. They are added to the session as one
+muted line (`Terminal: make test; git status`) that starts no turn, and reach the
+agent with your next prompt. They wait for a running agent to finish, and for you
+to stop typing for a second and a half, so a burst is one note.
+
+Only the quake terminal, because it is the one that belongs to a desktop:
+`hypr/quake.lua` starts it with `DOTFILES_TERMINAL_LOG` set to a file named for the
+desktop's port, which is what makes `zsh/terminal-log.zsh` write anything at all.
+Any other terminal writes nothing. A command typed with a **leading space** is left
+out (as oh-my-zsh already keeps it out of history), as are `cd`, `ls` and `clear`
+on their own, and anything that mentions a password, token, secret or api key; the
+last is a net with holes, and the space is the sure way. `/terminal` in opencode
+switches it off and on, and is remembered. Only a quake terminal started after this
+was installed has it: a running one has to be closed and opened again.
+
+`./tests/test_terminal_log.sh` (the shell side), `test_terminal_log_plugin.sh` (the
+plugin's logic) and `test_terminal_log_opencode.sh` (the real TUI) are its tests.
+
 This leans on part of opencode that its documentation does not mention, found in
 the binary. `./tests/test_share_opencode.sh` runs the real TUI against the real
 config and is what to run after opencode is updated. The reasoning is at the top of

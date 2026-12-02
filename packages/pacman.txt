@@ -17,6 +17,7 @@ lua                 # runs tests/run.sh
 python              # parses hyprctl -j in bin/waybar-main and bin/dotfiles-monitor-order;
                     # and bin/music-get is written in it; and it drives opencode's TUI
                     # and its fake model in tests/test_share_opencode.sh
+expect              # types into a real interactive zsh in tests/test_terminal_log.sh
 wtype               # types into the nested Hyprland in tests/sandbox.sh, the only
                     # way to test a keybind that enters or leaves a mode
 dotnet-sdk

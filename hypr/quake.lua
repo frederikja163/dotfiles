@@ -474,8 +474,17 @@ local function spawn(desktop_id, directory)
 
     -- `silent` keeps focus where it is; the window lands in the special
     -- workspace and it is a toggle that shows it.
-    local command = ("[workspace special:%s silent] %s --class %s")
-        :format(workspace_for(desktop_id), terminal, CLASS)
+    -- `env` first, when this desktop has a file for its commands to be written
+    -- to: zsh/terminal-log.zsh does nothing without the variable, which is how only
+    -- this terminal, and not every one, reports to the opencode on its desktop. It
+    -- is a program in front of the terminal and not a variable of the compositor's
+    -- because the compositor's environment is every program's, and `env` execs
+    -- kitty, so the window's pid is still kitty's and a session restore still reads
+    -- a plain kitty command line.
+    local log = require("pairing").log_path(desktop_id)
+    local command = ("[workspace special:%s silent] %s%s --class %s")
+        :format(workspace_for(desktop_id), log and ("env DOTFILES_TERMINAL_LOG=" .. log .. " ") or "",
+                terminal, CLASS)
     if directory then
         command = ("%s --directory '%s'"):format(command, directory:gsub("'", "'\\''"))
     end

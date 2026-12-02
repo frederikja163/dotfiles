@@ -83,6 +83,26 @@ local function port_for_desktop(id)
     return BASE + id
 end
 
+--- Where the commands typed in a desktop's quake terminal are written down, for the
+--- opencode on that desktop to read: a file named for the port, in the runtime
+--- directory, which is the user's alone and is cleared at reboot. The port and not
+--- the desktop id is in the name because the reader is opencode's plugin
+--- (opencode/plugins/terminal-log), which knows the port from the same variable
+--- the editor link uses and nothing else about the desktop; its copy of this
+--- formula is checked against this one by tests/test_share_opencode.sh. nil where
+--- there is no port, no runtime directory, or one with a character in it that the
+--- quake spawn command could not carry.
+---@param id integer?
+---@return string?
+local function log_path(id)
+    local port = port_for_desktop(id)
+    local dir = os.getenv("XDG_RUNTIME_DIR")
+    if not port or not dir or dir == "" or dir:find("[%s'\"]") then
+        return nil
+    end
+    return ("%s/dotfiles-terminal-%d.log"):format(dir, port)
+end
+
 --- The desktop that has a window with one of these pids, trying them in order,
 --- and the first one that has a window decides: an answer from an ancestor
 --- further up would be a different window than the one the program is in.
@@ -119,6 +139,7 @@ return {
     LIMIT = LIMIT,
     desktop_of = desktop_of,
     port_for_desktop = port_for_desktop,
+    log_path = log_path,
     -- Without the nested-compositor refusal, which is what lets a test of the
     -- real API's window shape run in the sandbox at all.
     desktop_for_pids = desktop_for_pids,

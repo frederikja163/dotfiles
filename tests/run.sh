@@ -20,6 +20,9 @@
 # what the model is sent. It is what to run after opencode is updated, and it works
 # in a tree of its own -- nothing of the running session's opencode is reached.
 #
+# tests/test_terminal_log_opencode.sh is the same for the commands typed in a quake
+# terminal: a real zsh, the real TUI with opencode/plugins/terminal-log, a fake model.
+#
 # A test that needs a program that is not installed (netcoredbg, dotnet, opencode)
 # says SKIPPED and carries on; the others do not depend on anything installed.
 set -uo pipefail

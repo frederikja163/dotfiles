@@ -8,6 +8,20 @@
 local HYPR = os.getenv("HYPR_DIR") or "hypr"
 package.path = HYPR .. "/?.lua;" .. package.path
 
+-- The spawn command names a file in the runtime directory (pairing.log_path), so
+-- the machine's own is replaced, and so is the nested-compositor marker, which
+-- would otherwise take the file away when this is run from the sandbox.
+local env_override = { XDG_RUNTIME_DIR = "/run/user/test", HYPR_SANDBOX = false }
+local real_getenv = os.getenv
+os.getenv = function(name)
+    local value = env_override[name]
+    if value == nil then return real_getenv(name) end
+    return value or nil
+end
+local function log_env(desktop)
+    return ("env DOTFILES_TERMINAL_LOG=/run/user/test/dotfiles-terminal-%d.log "):format(27100 + desktop)
+end
+
 local execs, rules, moved, events, world, mod, resizes, geometry, closed
 
 -- The special workspace on the focused monitor, as a bare name, or nil.
@@ -257,7 +271,7 @@ reset()
 mod.toggle()
 check("spawned one terminal", #execs, 1)
 check("into its desktop's own workspace",
-      execs[1], "[workspace special:quake-1 silent] kitty --class quake")
+      execs[1], "[workspace special:quake-1 silent] " .. log_env(1) .. "kitty --class quake")
 check("and it is showing", special_name(), "quake-1")
 
 print("scenario: pressing again hides, and does not spawn a second one")
@@ -454,7 +468,7 @@ mod.toggle()
 check("desktop 2 gets its own", special_name(), "quake-2")
 check("which is a second terminal", #execs, 2)
 check("in its own workspace",
-      execs[2], "[workspace special:quake-2 silent] kitty --class quake")
+      execs[2], "[workspace special:quake-2 silent] " .. log_env(2) .. "kitty --class quake")
 
 print("scenario: coming back to a desktop")
 switch_to(1)
@@ -529,14 +543,14 @@ print("scenario: a terminal put back by the session restore")
 reset()
 mod.spawn(2, "/home/fredandr/Projects/runner")
 check("started for that desktop, in that directory", execs[1],
-      "[workspace special:quake-2 silent] kitty --class quake "
+      "[workspace special:quake-2 silent] " .. log_env(2) .. "kitty --class quake "
       .. "--directory '/home/fredandr/Projects/runner'")
 
 print("scenario: a directory with a quote in it")
 reset()
 mod.spawn(2, "/home/fredandr/it's")
 check("quoted for the argument splitter", execs[1],
-      "[workspace special:quake-2 silent] kitty --class quake "
+      "[workspace special:quake-2 silent] " .. log_env(2) .. "kitty --class quake "
       .. "--directory '/home/fredandr/it'\\''s'")
 
 -- The restore is not meant to be run twice, but nothing stops it being
@@ -553,6 +567,31 @@ reset()
 mod.closed(1)
 check("nothing to close", #closed, 0)
 check("still called ~", mod.label_for(1), "~")
+
+print("scenario: where the terminal's commands are written")
+reset()
+mod.spawn(3, nil)
+check("the variable is a program in front of kitty, so its pid is kitty's", execs[1],
+      "[workspace special:quake-3 silent] " .. log_env(3) .. "kitty --class quake")
+check("and the file is the one pairing names for that desktop",
+      execs[1]:match("DOTFILES_TERMINAL_LOG=(%S+)"), require("pairing").log_path(3))
+env_override.XDG_RUNTIME_DIR = false
+reset()
+mod.spawn(3, nil)
+check("with no runtime directory there is no variable, and the terminal still starts", execs[1],
+      "[workspace special:quake-3 silent] kitty --class quake")
+env_override.XDG_RUNTIME_DIR = "/run/user/a b"
+reset()
+mod.spawn(3, nil)
+check("nor with a path the command line could not carry", execs[1],
+      "[workspace special:quake-3 silent] kitty --class quake")
+env_override.XDG_RUNTIME_DIR = "/run/user/test"
+env_override.HYPR_SANDBOX = "1"
+reset()
+mod.spawn(3, nil)
+check("nor in a nested compositor, whose desktops are not the real ones", execs[1],
+      "[workspace special:quake-3 silent] kitty --class quake")
+env_override.HYPR_SANDBOX = false
 
 print("")
 print(("%d passed, %d failed"):format(pass, fail))

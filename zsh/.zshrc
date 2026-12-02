@@ -102,6 +102,13 @@ opencode() {
   fi
 }
 
+# --- terminal commands for opencode ---------------------------------------------
+# Writes down what is typed in a quake terminal, for the opencode on the same
+# desktop. The file does nothing unless DOTFILES_TERMINAL_LOG is set, which only
+# hypr/quake.lua does, and it is found through this file's real place because
+# .zshrc itself is reached through a link.
+[[ -r ${${(%):-%x}:A:h}/terminal-log.zsh ]] && source ${${(%):-%x}:A:h}/terminal-log.zsh
+
 # --- git root ------------------------------------------------------------------
 export_git_root() {
     local git_root_dir=$(git rev-parse --show-toplevel 2> /dev/null)

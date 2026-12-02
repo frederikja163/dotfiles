@@ -139,6 +139,27 @@ if sandbox == "1" then
 end
 check("and it is the environment that decides, not a memory of it", mod.port_for_pids({ 100 }), expected_outside)
 
+print("scenario: the file a desktop's terminal commands are written to")
+local real = os.getenv
+local runtime = "/run/user/42"
+os.getenv = function(name)
+    if name == "XDG_RUNTIME_DIR" then return runtime end
+    if name == "HYPR_SANDBOX" then return nil end
+    return real(name)
+end
+check("is named for the port, in the runtime directory", mod.log_path(4), "/run/user/42/dotfiles-terminal-27104.log")
+check("another desktop's is another file", mod.log_path(7), "/run/user/42/dotfiles-terminal-27107.log")
+check("a desktop with no port has none", mod.log_path(0), nil)
+runtime = nil
+check("with no runtime directory there is none", mod.log_path(4), nil)
+runtime = ""
+check("nor with an empty one", mod.log_path(4), nil)
+runtime = "/run/user/4 2"
+check("nor with a space in it", mod.log_path(4), nil)
+runtime = "/run/user/4'2"
+check("nor a quote", mod.log_path(4), nil)
+os.getenv = real
+
 print()
 print(("%d passed, %d failed"):format(pass, fail))
 os.exit(fail == 0 and 0 or 1)

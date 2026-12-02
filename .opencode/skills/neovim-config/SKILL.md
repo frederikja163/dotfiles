@@ -209,6 +209,29 @@ other tests cannot:
 It is an undocumented surface, and an opencode update can change it with every
 unit test still green: run `./tests/test_share_opencode.sh` after one.
 
+### The terminal-log plugin (opencode/plugins/terminal-log)
+
+Not neovim, but it lives with the same link and has the same kind of trap: it uses
+the TUI plugin API, which is only documented in part. What was found by running it:
+
+- A plugin directory with a `tui.ts` is picked up from `~/.config/opencode/plugins/`
+  with no entry in any config (`close-tabs` is the same), and its own relative
+  imports (`./engine`, `./format`) resolve, so logic can be split out and tested.
+- `ui.router.current()` is `{ type: "session", sessionID }` in a session and another
+  type at home; `data.session.status(id)` is `"running"` while an agent works;
+  `client.session.synthetic({ sessionID, text, description, resume: false })` adds a
+  note that shows as one muted `description` line, starts nothing, and is in the next
+  request as a separate **user** message. The request carries the whole conversation,
+  so a test that counts notes in it has to count what is *new*.
+- `BUN_BE_BUN=1 opencode test <dir>` runs `*.test.ts` under Bun's runner: that is how
+  `tests/terminal_log/` runs, with no runtime to install.
+- `$1` in zsh's `preexec` keeps a leading space (that is how a hidden command is
+  told), `precmd` gets the previous command's `$?`, and so does every other precmd
+  hook, whatever order they are in. `${${(z)line}[1]}` is the first *character*, not
+  the first word; a `#` quantifier in a `[[ == ]]` pattern needs `extended_glob`, and
+  without it silently never matches. Both were in the first version and were caught
+  by running a real interactive zsh on a pty (`expect`), which `zsh -c` cannot do.
+
 ### nvim-treesitter
 
 `master` is archived and breaks markdown injections on 0.12 (a directive reads a
