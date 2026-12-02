@@ -161,6 +161,18 @@ T.async(function()
     T.check('and a write does not add one', bytes(plain_file), 'two\n')
     vim.cmd.bwipeout()
 
+    write('ec/.editorconfig', { 'root = true', '[*.txt]', 'charset = utf-8' })
+    local ec_file = root .. '/ec/Bom.txt'
+    local e = assert(io.open(ec_file, 'wb'))
+    e:write('\239\187\191one\n')
+    e:close()
+    vim.cmd.edit(ec_file)
+    T.check('editorconfig saying charset = utf-8 does not clear the mark', vim.bo.bomb, true)
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, { 'two' })
+    vim.cmd.write()
+    T.check('so a write keeps it', bytes(ec_file), '\239\187\191two\n')
+    vim.cmd.bwipeout()
+
     ------------------------------------------------------------------------
     T.section('the usages highlight')
     vim.o.updatetime = 60

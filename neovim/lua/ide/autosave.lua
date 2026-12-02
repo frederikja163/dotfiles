@@ -34,6 +34,26 @@ end
 -- mark was ever written, and in a repository where some files carry one and some
 -- do not that showed up in git as the first line of every file saved changing.
 -- Whether a file has a mark is the repository's business, not the editor's.
+--
+-- One thing did clear it anyway: the built-in editorconfig support. It reads
+-- `charset = utf-8` as "no mark" and sets 'bomb' off when it applies the file,
+-- which happens after the read, so in a repository whose .editorconfig says that
+-- (the Runner's does, over C# files most of which carry a mark) the first write
+-- dropped the mark and git showed the first line of the file changed. `utf-8`
+-- there names the encoding, not a promise about the mark, so the handler is
+-- wrapped to put 'bomb' back as the read left it. `utf-8-bom` is still honoured,
+-- since that one asks for a mark outright. Switching editorconfig off instead
+-- would also have lost indent_size and the rest, which are wanted.
+local editorconfig = require('editorconfig')
+local editorconfig_charset = editorconfig.properties.charset
+
+editorconfig.properties.charset = function(bufnr, value, opts)
+    local bomb = vim.bo[bufnr].bomb
+    editorconfig_charset(bufnr, value, opts)
+    if value == 'utf-8' then
+        vim.bo[bufnr].bomb = bomb
+    end
+end
 
 -- Not while a review is on. The buffer is being read against a revision, and a
 -- write that reformats it -- autosave writes on every focus change -- puts
