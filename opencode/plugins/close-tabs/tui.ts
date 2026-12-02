@@ -15,7 +15,7 @@
 // opencode never sees it. `ctrl+w` is the prompt's delete-word-backward. ALT is
 // unbound in the Hyprland config and kitty, and opencode's defaults leave
 // `alt+w` free (its alt keys are a, b, d, e, f and the arrows). It is also on
-// the command palette and as `/closetabs` for when the key is not to hand.
+// the command palette and as `/closeall` for when the key is not to hand.
 //
 // The tab that is showing is closed last. Closing it first makes the host move
 // focus to a neighbour each time, which redraws a session that is about to be
@@ -65,7 +65,7 @@ export default Plugin.define({
           group: "Session",
           bind: "alt+w",
           palette: true,
-          slash: { name: "closetabs" },
+          slash: { name: "closeall" },
           enabled: () => ui.tabs.enabled(),
           run() {
             const tabs = ui.tabs.list()
