@@ -33,7 +33,7 @@ curl -fsSL https://raw.githubusercontent.com/frederikja163/dotfiles/main/setup.s
 | `dunst`    | `~/.config/dunst`             | `dunstrc`                            |
 | `fuzzel`   | `~/.config/fuzzel`            | `fuzzel.ini`                         |
 | `yazi`     | `~/.config/yazi`              | `yazi.toml`, software video previewer |
-| `zsh`      | `~/.zshenv`, `~/.config/zsh/` | oh-my-zsh setup, `PATH`, prompt, `title` |
+| `zsh`      | `~/.zshenv`, `~/.config/zsh/` | oh-my-zsh setup, `PATH`, prompt, `title`, `issue` (`zsh/issue.zsh`: a worktree for an issue, then `cd` into it) |
 | `git`      | `~/.config/git`               | identity and settings                |
 | `opencode` | `~/.config/opencode`          | model, the `commit` agent, `/review`, `/commit`, `/makepr`, `/notify`, `/aside`; no credentials (see `AGENTS.md`) |
 | `xdg`      | `~/.config/{mimeapps.list,xdg-desktop-portal,xdg-desktop-portal-termfilechooser}`, `~/.local/share/{applications,dbus-1}` | yazi as the file explorer and Brave's file dialogs, Brave as the default browser |

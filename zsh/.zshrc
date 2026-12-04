@@ -109,6 +109,12 @@ opencode() {
 # .zshrc itself is reached through a link.
 [[ -r ${${(%):-%x}:A:h}/terminal-log.zsh ]] && source ${${(%):-%x}:A:h}/terminal-log.zsh
 
+# --- issue -----------------------------------------------------------------------
+# `issue 2372` opens a worktree for a GitHub issue and cd's into it. Sourced and
+# not a script in bin/ because only the shell itself can change its own directory;
+# found through this file's real place, as terminal-log.zsh above is.
+[[ -r ${${(%):-%x}:A:h}/issue.zsh ]] && source ${${(%):-%x}:A:h}/issue.zsh
+
 # --- git root ------------------------------------------------------------------
 export_git_root() {
     local git_root_dir=$(git rev-parse --show-toplevel 2> /dev/null)
