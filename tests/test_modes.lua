@@ -540,22 +540,18 @@ check("size h narrows the column", action_arg(binds["size"]["h"]), "colresize -0
 check("size l widens it", action_arg(binds["size"]["l"]), "colresize 0.05")
 check("size j grows the row", action_arg(binds["size"]["j"]), "rowresize 0.05")
 check("size k shrinks it", action_arg(binds["size"]["k"]), "rowresize -0.05")
-check("size p promotes", action_arg(binds["size"]["p"]), "cyclemain")
 check("focus left is the layout's own direction letter",
       binds[""]["SUPER + h"].dispatcher.arg, "focus l")
 check("focus right", binds[""]["SUPER + l"].dispatcher.arg, "focus r")
 check("focus down", binds[""]["SUPER + j"].dispatcher.arg, "focus d")
 check("focus up", binds[""]["SUPER + k"].dispatcher.arg, "focus u")
 
-print("scenario: size resizes as long as you keep asking, and p ends it")
+print("scenario: size resizes as long as you keep asking")
 local size = binds["size"]
 check("h resizes", size["h"] ~= nil, true)
 check("...by dispatching to the layout", drive(size["h"])[1].kind, "layout")
 check("...and repeats when held", size["h"].opts.repeating, true)
 
--- The split inside size, which is what was asked for: the shaping keys stay,
--- promote leaves. Checked key by key rather than as a blanket "nothing resets
--- the submap", because that blanket is exactly what p now breaks.
 check("h keeps the mode", ends_in_submap(size["h"]), nil)
 check("j keeps it", ends_in_submap(size["j"]), nil)
 check("k keeps it", ends_in_submap(size["k"]), nil)
@@ -565,11 +561,11 @@ check("l keeps it", ends_in_submap(size["l"]), nil)
 -- for changing a window's size by degrees, and floating is not that.
 check("float does not live here", size["f"], nil)
 check("...nor under the held twin", size["SUPER + f"], nil)
-check("promote does", size["p"] ~= nil, true)
-check("...but promote leaves, being one decision", ends_in_submap(size["p"]), "reset")
-check("...and its description says so", size["p"].opts.description:match("leave") ~= nil, true)
+-- Promote moved out to SUPER+P in keybinds.lua, for the same reason as float:
+-- it is a single decision, not a nudge by degrees.
+check("promote does not live here", size["p"], nil)
 
--- Only p. Anything else in here growing a reset would be the old bug coming
+-- Nothing in here leaves. Anything growing a reset would be the old bug coming
 -- back, where a resize fired once and dropped the mode.
 local leavers = {}
 for keys, bind in pairs(size) do
@@ -580,7 +576,7 @@ for keys, bind in pairs(size) do
     end
 end
 table.sort(leavers)
-check("p is the only key in size that leaves", table.concat(leavers, ","), "p")
+check("no key in size leaves", table.concat(leavers, ","), "")
 
 print("scenario: a mode gives up after a spell with no input")
 -- The countdown is a chain of oneshot timers, and the harness runs each one

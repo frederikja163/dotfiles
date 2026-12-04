@@ -60,9 +60,13 @@ hl.bind(mainMod .. " + SHIFT + C", function()
     hl.dispatch(hl.dsp.exec_cmd("kill -9 $(hyprctl activewindow | awk '/^\tpid:/ { print $2 }')"))
 end, { description = "Window: force kill (abrupt)" })
 -- closeWindowBind:set_enabled(false)
--- Promoting a window through the widest column used to be SUPER+M; it is `p`
--- in the size mode now, and M is the move verb. Exiting Hyprland is handled by
--- the power menu on M+Escape, which asks for confirmation.
+-- Promoting a window through the widest column used to be SUPER+M, then `p` in
+-- the size mode; it is SUPER+P now. It lost the mode because it is a single
+-- decision rather than a nudge, and a mode entered for one key is a keystroke
+-- spent on nothing. M is the move verb. Exiting Hyprland is handled by the
+-- power menu on M+Escape, which asks for confirmation.
+hl.bind(mainMod .. " + P", hl.dsp.layout("cyclemain"),
+        { description = "Window: promote through the widest column" })
 -- yazi is a TUI, so it gets a terminal of its own -- the same trick as SUPER+O
 -- for opencode. Its desktop directory is the one thing a keybind-launched
 -- process does not get from the shell, hence the explicit --directory.

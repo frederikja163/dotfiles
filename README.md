@@ -132,7 +132,8 @@ A **verb** enters a mode, and inside a mode the motions are bare.
 | `SUPER+SHIFT + M`  | move its whole column |
 | ⤷ `d` then `1`..`0` | …to a desktop by number, rather than a screen |
 | `SUPER+CTRL + M`   | move the whole desktop: `h`/`l` along its row, `1`..`0` to a screen |
-| `SUPER + S`        | size: `hjkl` to resize, `f` float, `p` promote |
+| `SUPER + S`        | size: `hjkl` to resize |
+| `SUPER + P`        | promote the window through the widest column |
 | `SUPER + D`        | desktop: `1`..`0` go to that desktop on this screen, `Tab` to step |
 | `SUPER+SHIFT + D`  | display: `1`..`0` duplicate a screen, `o` re-pin the order, `h` send desktops home |
 

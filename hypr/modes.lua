@@ -21,7 +21,7 @@
 -- Inside a move mode a number means a *screen*. `d` there switches to a second
 -- mode where it means a desktop on this screen, so SUPER+M d 3 sends the
 -- window to desktop 3.
---   SUPER + S            size                   mixed
+--   SUPER + S            size                   sticky
 --   SUPER + D            desktop                one-shot
 --   SUPER+SHIFT + D      display                one-shot
 --
@@ -32,9 +32,9 @@
 --
 --   sticky    h/j/k/l anywhere, and Tab in a move mode -- shuffling a window
 --             along or resizing it is something you do until it looks right
---   one-shot  a screen number, a desktop number, p in size, and everything in
---             the desktop and display modes -- naming a destination is
---             finished the moment it happens
+--   one-shot  a screen number, a desktop number, and everything in the
+--             desktop and display modes -- naming a destination is finished
+--             the moment it happens
 --
 -- Mixing the two in one mode is fine, but it costs that mode its catchall, and
 -- add_exits explains why that is a consequence rather than a choice.
@@ -679,24 +679,17 @@ define_mode(SUBMAP_SIZE, mainMod .. " + S", function()
     -- window out of the layout rather than resizing it. It sits next to
     -- maximized and fullscreen on SUPER+CTRL+F now; see keybinds.lua.
 
-    -- Promote is the one one-shot key in here, which is not an inconsistency:
-    -- h/j/k/l and f are nudges you repeat until the shape is right, and moving
-    -- a window to the front of the widest column is a single decision that is
-    -- finished the moment it happens. Repeating it just cycles the stack past
-    -- where you wanted it.
-    --
-    -- Safe next to the sticky keys above only because oneshot() leaves by
-    -- itself. Doing this with a catchall instead would have broken every
-    -- resize in the mode -- see add_exits.
-    bind_in_mode("p", oneshot(function() hl.dispatch(hl.dsp.layout("cyclemain")) end),
-                 { description = "Size: promote through the widest column, and leave" })
+    -- Promote was the one one-shot key in here, on `p`, and is SUPER+P in
+    -- keybinds.lua now: moving a window to the front of the widest column is a
+    -- single decision, not a nudge, and entering a mode to make one was a
+    -- keystroke spent on nothing.
 
-    -- Mostly sticky, so no catchall, for the reason in add_exits.
+    -- Every bind is sticky, so no catchall, for the reason in add_exits.
     add_exits(SUBMAP_SIZE, false)
 end)
 
 hl.bind(mainMod .. " + S", function() enter(SUBMAP_SIZE) end,
-        { description = "Mode: size (h/j/k/l, p promote and leave)" })
+        { description = "Mode: size (h/j/k/l)" })
 
 ----------------------------------------------------------------------------
 -- Desktop: go to one of this screen's desktops by number
