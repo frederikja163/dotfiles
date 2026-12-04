@@ -23,13 +23,24 @@ metadata:
 
 ## Create it
 
-Use `gh pr create --base BASE --head BRANCH --title ... --body-file ...`, with
-the title and body given outright so nothing prompts. Never let `gh` push the
-branch for you. Where the repository has a pull request template, keep its
+Use `gh pr create --base BASE --head BRANCH --assignee @me --title ... --body-file ...`,
+with the title and body given outright so nothing prompts. Never let `gh` push
+the branch for you. Where the repository has a pull request template, keep its
 sections; the rules below still apply to what goes in them. Report the URL
 afterwards, and nothing else about it.
 
 The title is one line, in the style of the project's recent commit subjects.
+
+## Assignee and issue
+
+- Every pull request is assigned to me: always pass `--assignee @me`.
+- If the branch is based on an issue, the pull request closes it. A branch is
+  based on an issue when its name starts with the issue number (for example
+  `2372-stuck-in-restarting` is issue 2372; a `fix/` or `feat/` prefix is
+  skipped). Put `Closes #<number>` on its own line in the body, after the
+  description and before the line counts. Do not look the issue up on GitHub
+  and do not guess a number from anything but the branch name; if the name has
+  no leading number, add no closing line.
 
 ## Keep the description short
 
